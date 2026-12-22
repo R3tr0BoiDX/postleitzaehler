@@ -1,0 +1,8 @@
+First public release.
+
+* Count German ZIP codes and visitors from abroad
+* Undo the last entry
+* List with totals, sorted by ZIP code or count
+* CSV export
+* Light and dark mode
+* English and German

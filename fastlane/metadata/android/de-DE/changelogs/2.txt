@@ -1,0 +1,8 @@
+Erste öffentliche Version.
+
+* Deutsche Postleitzahlen und Besucher aus dem Ausland zählen
+* Letzten Eintrag rückgängig machen
+* Liste mit Anzahl, sortiert nach PLZ oder Anzahl
+* CSV-Export
+* Heller und dunkler Modus
+* Deutsch und Englisch

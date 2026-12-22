@@ -1,0 +1,18 @@
+If you run a shop, a museum or a stall at a fair, you may want to know how far people travel to see you. The classic method is to ask for their ZIP code and make a mark on a sheet of paper, which somebody has to type up later.
+
+Postleitzähler replaces the sheet of paper. You type five digits, press Enter, and the phone is ready for the next person. The name is a pun on the German words Postleitzahl (ZIP code) and Zähler (counter).
+
+<b>What it can do</b>
+
+* Count German ZIP codes on a numpad with very large keys
+* Count visitors from other countries with a single button
+* Undo the last entry
+* List all ZIP codes with their totals, sorted by code or by count
+* Export everything as a CSV file through Android's share menu
+* Follow your phone's colours, dark mode and language (English and German)
+
+<b>What it stores</b>
+
+One number per ZIP code and day. The app doesn't record names or times.
+
+It has no internet permission and is excluded from Android's cloud backup, so the counts stay on your phone until you export them. If you lose the phone, everything since your last export is lost too.

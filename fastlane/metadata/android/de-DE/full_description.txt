@@ -1,0 +1,18 @@
+Wer einen Laden, ein Museum oder einen Messestand betreibt, möchte vielleicht wissen, von wie weit her die Leute kommen. Meistens fragt man dafür nach der Postleitzahl und macht einen Strich auf einem Zettel, den später jemand abtippen muss.
+
+Postleitzähler ersetzt den Zettel. Du tippst fünf Ziffern, drückst die Eingabetaste, und das Handy ist bereit für die nächste Person.
+
+<b>Was die App kann</b>
+
+* Deutsche Postleitzahlen über einen Ziffernblock mit sehr großen Tasten zählen
+* Besucher aus dem Ausland mit einem einzigen Knopf zählen
+* Den letzten Eintrag rückgängig machen
+* Alle Postleitzahlen mit ihrer Anzahl auflisten, sortiert nach PLZ oder Anzahl
+* Alles als CSV-Datei über das Teilen-Menü von Android exportieren
+* Farben, Dunkelmodus und Sprache des Handys übernehmen (Deutsch und Englisch)
+
+<b>Was die App speichert</b>
+
+Eine Zahl pro Postleitzahl und Tag. Namen oder Uhrzeiten erfasst die App nicht.
+
+Sie hat keine Internetberechtigung und ist vom Cloud-Backup ausgenommen. Die Zahlen bleiben also auf dem Handy, bis du sie exportierst. Geht das Handy verloren, ist alles seit dem letzten Export weg.
