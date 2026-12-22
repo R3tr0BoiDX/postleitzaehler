@@ -58,7 +58,7 @@ Download the APK from the [latest release](https://github.com/R3tr0BoiDX/postlei
 adb install -r postleitzaehler-1.1.0.apk
 ```
 
-A release on F-Droid is planned.
+For automatic updates, add `https://github.com/R3tr0BoiDX/postleitzaehler` to [Obtainium](https://github.com/ImranR98/Obtainium). It installs the app straight from the GitHub releases and tells you when there is a new one.
 
 ## FAQ
 
