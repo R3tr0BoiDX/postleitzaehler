@@ -180,8 +180,10 @@ private fun keyShapes() = ButtonDefaults.shapes(RoundedCornerShape(28.dp), press
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ListScreen(db: Db, byCount: Boolean, onSort: (Boolean) -> Unit, onBack: () -> Unit) {
-    val totals = remember(byCount) { db.totals(byCount) }
+    var cleared by remember { mutableStateOf(false) }
+    val totals = remember(byCount, cleared) { db.totals(byCount) }
     val visitors = totals.sumOf { it.count }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
 
     Scaffold(topBar = {
@@ -191,7 +193,7 @@ private fun ListScreen(db: Db, byCount: Boolean, onSort: (Boolean) -> Unit, onBa
             actions = {
                 if (totals.isNotEmpty()) {
                     IconAction(R.drawable.share, "Exportieren") { context.shareCsv(db) }
-                    ListMenu(byCount, onSort)
+                    ListMenu(byCount, onSort, onDelete = { confirmDelete = true })
                 }
             },
         )
@@ -232,14 +234,21 @@ private fun ListScreen(db: Db, byCount: Boolean, onSort: (Boolean) -> Unit, onBa
             }
         }
     }
+
+    if (confirmDelete) DeleteDialog(
+        visitors,
+        onExport = { context.shareCsv(db) },
+        onDelete = { db.clear(); cleared = !cleared; confirmDelete = false },
+        onDismiss = { confirmDelete = false },
+    )
 }
 
 @Composable
-private fun ListMenu(byCount: Boolean, onSort: (Boolean) -> Unit) = Box {
+private fun ListMenu(byCount: Boolean, onSort: (Boolean) -> Unit, onDelete: () -> Unit) = Box {
     var open by remember { mutableStateOf(false) }
     IconAction(R.drawable.more_vert, "Weitere Optionen") { open = true }
     DropdownMenuPopup(open, onDismissRequest = { open = false }) {
-        DropdownMenuGroup(MenuDefaults.groupShape(0, 1)) {
+        DropdownMenuGroup(MenuDefaults.groupShape(0, 2)) {
             MenuDefaults.DropdownMenuGroupLabel { Text("Sortieren nach") }
             listOf("PLZ", "Anzahl").forEachIndexed { i, label ->
                 SelectableDropdownMenuItem(
@@ -251,8 +260,33 @@ private fun ListMenu(byCount: Boolean, onSort: (Boolean) -> Unit) = Box {
                 )
             }
         }
+        Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+        DropdownMenuGroup(MenuDefaults.groupShape(1, 2)) {
+            DropdownMenuItem(
+                onClick = { open = false; onDelete() },
+                text = { Text("Alle Daten löschen", color = colorScheme.error) },
+                shape = MenuDefaults.itemShape(0, 1).shape,
+            )
+        }
     }
 }
+
+@Composable
+private fun DeleteDialog(visitors: Int, onExport: () -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text("Alle Daten löschen?") },
+    text = {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            val what = if (visitors == 1) "1 Eintrag wird" else "$visitors Einträge werden"
+            Text("$what endgültig gelöscht. Das lässt sich nicht rückgängig machen.")
+            FilledTonalButton(onExport, Modifier.fillMaxWidth()) { Text("Zuerst exportieren") }
+        }
+    },
+    dismissButton = { TextButton(onDismiss) { Text("Abbrechen") } },
+    confirmButton = {
+        Button(onDelete, colors = ButtonDefaults.buttonColors(colorScheme.error, colorScheme.onError)) { Text("Löschen") }
+    },
+)
 
 @Composable
 private fun IconAction(@DrawableRes icon: Int, label: String, onClick: () -> Unit) =
