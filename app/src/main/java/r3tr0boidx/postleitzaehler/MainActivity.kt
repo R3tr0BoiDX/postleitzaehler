@@ -92,13 +92,13 @@ private fun InputScreen(db: Db, dark: Boolean, onDesign: () -> Unit, onList: () 
     val haptics = LocalHapticFeedback.current
     val resources = LocalResources.current
 
-    fun count(plz: String) {
-        val entry = db.add(plz)
+    fun count(zip: String) {
+        val entry = db.add(zip)
         digits = ""
         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         message?.cancel() // the newest entry replaces the message at once instead of queueing behind it
         message = scope.launch {
-            val name = if (plz == ABROAD) resources.getString(R.string.abroad) else plz
+            val name = if (zip == ABROAD) resources.getString(R.string.abroad) else zip
             val result = snackbar.showSnackbar(
                 resources.getString(R.string.counted, name),
                 actionLabel = resources.getString(R.string.undo),
@@ -238,15 +238,15 @@ private fun ListScreen(db: Db, byCount: Boolean, onSort: (Boolean) -> Unit, onBa
                     Text(stringResource(R.string.count), style = typography.labelLarge, color = colorScheme.onSurfaceVariant)
                 }
             }
-            itemsIndexed(totals, key = { _, it -> it.plz }) { i, total ->
-                val abroad = total.plz == ABROAD
+            itemsIndexed(totals, key = { _, it -> it.zip }) { i, total ->
+                val abroad = total.zip == ABROAD
                 val container = if (abroad) colorScheme.tertiaryContainer else colorScheme.surfaceContainerHigh
                 val text = if (abroad) colorScheme.onTertiaryContainer else colorScheme.onSurface
                 SegmentedListItem(
                     shapes = ListItemDefaults.segmentedShapes(i, totals.size),
                     colors = ListItemDefaults.segmentedColors(container, contentColor = text, trailingContentColor = text),
                     trailingContent = { Text("${total.count}", style = typography.titleLarge) },
-                ) { Text(if (abroad) stringResource(R.string.abroad) else total.plz, style = typography.titleLarge) }
+                ) { Text(if (abroad) stringResource(R.string.abroad) else total.zip, style = typography.titleLarge) }
             }
         }
     }
@@ -329,7 +329,7 @@ private fun IconAction(@DrawableRes icon: Int, @StringRes label: Int, onClick: (
     IconButton(onClick) { Icon(painterResource(icon), stringResource(label)) }
 
 private fun Context.shareCsv(db: Db) {
-    val file = File(cacheDir, "export/postleitzahlen-${LocalDate.now()}.csv")
+    val file = File(cacheDir, "export/zip-codes-${LocalDate.now()}.csv")
     file.parentFile!!.mkdirs()
     file.writeText(db.csv())
     val uri = FileProvider.getUriForFile(this, "$packageName.export", file)

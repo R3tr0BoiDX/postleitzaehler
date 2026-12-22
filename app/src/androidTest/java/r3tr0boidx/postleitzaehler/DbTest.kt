@@ -17,7 +17,7 @@ class DbTest {
     private val monday = LocalDate.of(2026, 12, 21)
     private val tuesday = monday.plusDays(1)
 
-    private fun totals(byCount: Boolean = false) = db.totals(byCount).map { it.plz to it.count }
+    private fun totals(byCount: Boolean = false) = db.totals(byCount).map { it.zip to it.count }
 
     @After fun close() = db.close()
 
@@ -29,13 +29,13 @@ class DbTest {
     @Test fun daysAreStoredSeparatelyButTotalled() {
         db.add("50667", monday); db.add("50667", monday); db.add("50667", tuesday)
         assertEquals(listOf("50667" to 3), totals())
-        assertEquals("plz;datum;anzahl\r\n50667;2026-12-21;2\r\n50667;2026-12-22;1\r\n", db.csv())
+        assertEquals("zip;date;count\r\n50667;2026-12-21;2\r\n50667;2026-12-22;1\r\n", db.csv())
     }
 
     @Test fun leadingZeroSurvives() {
         db.add("01067", monday)
         assertEquals(listOf("01067" to 1), totals())
-        assertEquals("plz;datum;anzahl\r\n01067;2026-12-21;1\r\n", db.csv())
+        assertEquals("zip;date;count\r\n01067;2026-12-21;1\r\n", db.csv())
     }
 
     @Test fun sortsByZipWithAbroadLastOrByCount() {
@@ -51,16 +51,16 @@ class DbTest {
         val beforeMidnight = db.add("50667", monday)
         db.add("50667", tuesday)
         db.undo(beforeMidnight)
-        assertEquals("plz;datum;anzahl\r\n50667;2026-12-21;1\r\n50667;2026-12-22;1\r\n", db.csv())
+        assertEquals("zip;date;count\r\n50667;2026-12-21;1\r\n50667;2026-12-22;1\r\n", db.csv())
         db.undo(first)
-        assertEquals("plz;datum;anzahl\r\n50667;2026-12-22;1\r\n", db.csv())
+        assertEquals("zip;date;count\r\n50667;2026-12-22;1\r\n", db.csv())
     }
 
     @Test fun clearRemovesEverything() {
         db.add("50667"); db.add(ABROAD)
         db.clear()
         assertEquals(emptyList<Any>(), totals())
-        assertEquals("plz;datum;anzahl\r\n", db.csv())
+        assertEquals("zip;date;count\r\n", db.csv())
     }
 
     @Test fun rejectsAnythingButFiveDigits() {
