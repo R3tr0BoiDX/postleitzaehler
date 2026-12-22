@@ -35,6 +35,12 @@ android {
     // Also keeps the libraries' own texts from showing up in a language the app doesn't have.
     androidResources { localeFilters += listOf("en", "de") }
 
+    // Encrypted list of dependencies that only Google can read. F-Droid rejects APKs that contain it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     buildFeatures { compose = true }
 }
 
