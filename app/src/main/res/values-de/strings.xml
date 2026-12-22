@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="abroad">Ausland</string>
+    <string name="postal_code">PLZ</string>
+    <string name="postal_codes">Postleitzahlen</string>
+    <string name="count">Anzahl</string>
+    <string name="counted">%s gezählt</string>
+    <string name="undo">Rückgängig</string>
+    <string name="open_list">Liste öffnen</string>
+    <string name="theme">Design</string>
+    <string name="choose_theme_light">Design wählen, aktuell hell</string>
+    <string name="choose_theme_dark">Design wählen, aktuell dunkel</string>
+    <string name="theme_system">Wie System</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
+    <string name="done">Fertig</string>
+    <string name="no_digits">Noch keine Ziffer eingegeben</string>
+    <string name="digits_entered">Eingegeben: %s</string>
+    <string name="delete_digit">Ziffer löschen</string>
+    <string name="enter">Eingabe</string>
+    <string name="back">Zurück</string>
+    <string name="export">Exportieren</string>
+    <string name="more_options">Weitere Optionen</string>
+    <string name="total_visitors">Besucher gesamt</string>
+    <string name="empty_title">Noch nichts gezählt</string>
+    <string name="empty_text">Eingegebene Postleitzahlen erscheinen hier.</string>
+    <string name="sort_by">Sortieren nach</string>
+    <string name="delete_all">Alle Daten löschen</string>
+    <string name="delete_all_question">Alle Daten löschen?</string>
+    <string name="export_first">Zuerst exportieren</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="delete">Löschen</string>
+    <plurals name="delete_all_warning">
+        <item quantity="one">%d Eintrag wird endgültig gelöscht. Das lässt sich nicht rückgängig machen.</item>
+        <item quantity="other">%d Einträge werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.</item>
+    </plurals>
+</resources>

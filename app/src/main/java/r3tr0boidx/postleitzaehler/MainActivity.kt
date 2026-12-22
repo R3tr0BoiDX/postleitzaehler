@@ -3,12 +3,12 @@ package r3tr0boidx.postleitzaehler
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
-import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,7 +24,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -34,21 +37,11 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import java.io.File
 import java.time.LocalDate
-import java.util.Locale
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private lateinit var db: Db
-
-    /** The app is German on every phone, including the texts Material brings along for screen readers. */
-    override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(newBase)
-        applyOverrideConfiguration(Configuration().apply {
-            fontScale = 0f // 0 = undefined, keeps the phone's text size
-            setLocale(Locale.GERMANY)
-        })
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -97,6 +90,7 @@ private fun InputScreen(db: Db, dark: Boolean, onDesign: () -> Unit, onList: () 
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf<Job?>(null) }
     val haptics = LocalHapticFeedback.current
+    val resources = LocalResources.current
 
     fun count(plz: String) {
         val entry = db.add(plz)
@@ -104,18 +98,23 @@ private fun InputScreen(db: Db, dark: Boolean, onDesign: () -> Unit, onList: () 
         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         message?.cancel() // the newest entry replaces the message at once instead of queueing behind it
         message = scope.launch {
-            val result = snackbar.showSnackbar("$plz gezählt", actionLabel = "Rückgängig", duration = SnackbarDuration.Long)
+            val name = if (plz == ABROAD) resources.getString(R.string.abroad) else plz
+            val result = snackbar.showSnackbar(
+                resources.getString(R.string.counted, name),
+                actionLabel = resources.getString(R.string.undo),
+                duration = SnackbarDuration.Long,
+            )
             if (result == SnackbarResult.ActionPerformed) db.undo(entry)
         }
     }
 
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text("Postleitzähler") },
+            title = { Text(stringResource(R.string.app_name)) },
             actions = {
-                if (dark) IconAction(R.drawable.dark_mode, "Design wählen, aktuell dunkel", onDesign)
-                else IconAction(R.drawable.light_mode, "Design wählen, aktuell hell", onDesign)
-                IconAction(R.drawable.list, "Liste öffnen", onList)
+                if (dark) IconAction(R.drawable.dark_mode, R.string.choose_theme_dark, onDesign)
+                else IconAction(R.drawable.light_mode, R.string.choose_theme_light, onDesign)
+                IconAction(R.drawable.list, R.string.open_list, onList)
             },
         )
     }) { padding ->
@@ -135,7 +134,7 @@ private fun InputScreen(db: Db, dark: Boolean, onDesign: () -> Unit, onList: () 
                 shapes = keyShapes(),
                 modifier = Modifier.fillMaxWidth().height(60.dp),
                 colors = ButtonDefaults.buttonColors(colorScheme.tertiaryContainer, colorScheme.onTertiaryContainer),
-            ) { Text(ABROAD, fontSize = 20.sp) }
+            ) { Text(stringResource(R.string.abroad), fontSize = 20.sp) }
 
             Column(Modifier.weight(1.8f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val digit: @Composable RowScope.(String) -> Unit = { d ->
@@ -146,11 +145,11 @@ private fun InputScreen(db: Db, dark: Boolean, onDesign: () -> Unit, onList: () 
                 }
                 KeyRow {
                     Key(onClick = { digits = digits.dropLast(1) }, colors = deleteColors(dark)) {
-                        Icon(painterResource(R.drawable.backspace), "Ziffer löschen", Modifier.size(36.dp))
+                        Icon(painterResource(R.drawable.backspace), stringResource(R.string.delete_digit), Modifier.size(36.dp))
                     }
                     digit("0")
                     Key(onClick = { count(digits) }, enabled = digits.length == 5, colors = enterColors(dark)) {
-                        Icon(painterResource(R.drawable.keyboard_return), "Eingabe", Modifier.size(40.dp))
+                        Icon(painterResource(R.drawable.keyboard_return), stringResource(R.string.enter), Modifier.size(40.dp))
                     }
                 }
             }
@@ -159,17 +158,20 @@ private fun InputScreen(db: Db, dark: Boolean, onDesign: () -> Unit, onList: () 
 }
 
 @Composable
-private fun Digits(digits: String) = Row(
-    Modifier.fillMaxWidth().clearAndSetSemantics {
-        contentDescription = if (digits.isEmpty()) "Noch keine Ziffer eingegeben" else "Eingegeben: ${digits.toList().joinToString(" ")}"
-    },
-    horizontalArrangement = Arrangement.spacedBy(8.dp),
-) {
-    repeat(5) { i ->
-        Box(
-            Modifier.weight(1f).height(76.dp).background(colorScheme.surfaceContainerHigh, RoundedCornerShape(16.dp)),
-            Alignment.Center,
-        ) { Text(digits.getOrNull(i)?.toString().orEmpty(), fontSize = 44.sp, fontWeight = FontWeight.SemiBold) }
+private fun Digits(digits: String) {
+    val description =
+        if (digits.isEmpty()) stringResource(R.string.no_digits)
+        else stringResource(R.string.digits_entered, digits.toList().joinToString(" "))
+    Row(
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        repeat(5) { i ->
+            Box(
+                Modifier.weight(1f).height(76.dp).background(colorScheme.surfaceContainerHigh, RoundedCornerShape(16.dp)),
+                Alignment.Center,
+            ) { Text(digits.getOrNull(i)?.toString().orEmpty(), fontSize = 44.sp, fontWeight = FontWeight.SemiBold) }
+        }
     }
 }
 
@@ -202,11 +204,11 @@ private fun ListScreen(db: Db, byCount: Boolean, onSort: (Boolean) -> Unit, onBa
 
     Scaffold(topBar = {
         TopAppBar(
-            title = { Text("Postleitzahlen") },
-            navigationIcon = { IconAction(R.drawable.arrow_back, "Zurück", onBack) },
+            title = { Text(stringResource(R.string.postal_codes)) },
+            navigationIcon = { IconAction(R.drawable.arrow_back, R.string.back, onBack) },
             actions = {
                 if (totals.isNotEmpty()) {
-                    IconAction(R.drawable.share, "Exportieren") { context.shareCsv(db) }
+                    IconAction(R.drawable.share, R.string.export) { context.shareCsv(db) }
                     ListMenu(byCount, onSort, onDelete = { confirmDelete = true })
                 }
             },
@@ -214,8 +216,8 @@ private fun ListScreen(db: Db, byCount: Boolean, onSort: (Boolean) -> Unit, onBa
     }) { padding ->
         if (totals.isEmpty()) {
             Column(Modifier.padding(padding).padding(32.dp).fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
-                Text("Noch nichts gezählt", style = typography.headlineSmall)
-                Text("Eingegebene Postleitzahlen erscheinen hier.", color = colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.empty_title), style = typography.headlineSmall)
+                Text(stringResource(R.string.empty_text), color = colorScheme.onSurfaceVariant)
             }
             return@Scaffold
         }
@@ -227,13 +229,13 @@ private fun ListScreen(db: Db, byCount: Boolean, onSort: (Boolean) -> Unit, onBa
             item {
                 Surface(color = colorScheme.primaryContainer, shape = shapes.extraLarge) {
                     Row(Modifier.fillMaxWidth().padding(24.dp, 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                        Text("Besucher gesamt", style = typography.titleMedium)
+                        Text(stringResource(R.string.total_visitors), style = typography.titleMedium)
                         Text("$visitors", style = typography.displaySmall)
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp, 16.dp, 4.dp), Arrangement.SpaceBetween) {
-                    Text("PLZ", style = typography.labelLarge, color = colorScheme.onSurfaceVariant)
-                    Text("Anzahl", style = typography.labelLarge, color = colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.postal_code), style = typography.labelLarge, color = colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.count), style = typography.labelLarge, color = colorScheme.onSurfaceVariant)
                 }
             }
             itemsIndexed(totals, key = { _, it -> it.plz }) { i, total ->
@@ -244,7 +246,7 @@ private fun ListScreen(db: Db, byCount: Boolean, onSort: (Boolean) -> Unit, onBa
                     shapes = ListItemDefaults.segmentedShapes(i, totals.size),
                     colors = ListItemDefaults.segmentedColors(container, contentColor = text, trailingContentColor = text),
                     trailingContent = { Text("${total.count}", style = typography.titleLarge) },
-                ) { Text(total.plz, style = typography.titleLarge) }
+                ) { Text(if (abroad) stringResource(R.string.abroad) else total.plz, style = typography.titleLarge) }
             }
         }
     }
@@ -260,15 +262,15 @@ private fun ListScreen(db: Db, byCount: Boolean, onSort: (Boolean) -> Unit, onBa
 @Composable
 private fun ListMenu(byCount: Boolean, onSort: (Boolean) -> Unit, onDelete: () -> Unit) = Box {
     var open by remember { mutableStateOf(false) }
-    IconAction(R.drawable.more_vert, "Weitere Optionen") { open = true }
+    IconAction(R.drawable.more_vert, R.string.more_options) { open = true }
     DropdownMenuPopup(open, onDismissRequest = { open = false }) {
         DropdownMenuGroup(MenuDefaults.groupShape(0, 2)) {
-            MenuDefaults.DropdownMenuGroupLabel { Text("Sortieren nach") }
-            listOf("PLZ", "Anzahl").forEachIndexed { i, label ->
+            MenuDefaults.DropdownMenuGroupLabel { Text(stringResource(R.string.sort_by)) }
+            listOf(R.string.postal_code, R.string.count).forEachIndexed { i, label ->
                 SelectableDropdownMenuItem(
                     selected = byCount == (i == 1),
                     onClick = { onSort(i == 1); open = false },
-                    text = { Text(label) },
+                    text = { Text(stringResource(label)) },
                     shapes = MenuDefaults.itemShape(i, 2),
                     selectedLeadingIcon = { Icon(painterResource(R.drawable.check), null) },
                 )
@@ -278,7 +280,7 @@ private fun ListMenu(byCount: Boolean, onSort: (Boolean) -> Unit, onDelete: () -
         DropdownMenuGroup(MenuDefaults.groupShape(1, 2)) {
             DropdownMenuItem(
                 onClick = { open = false; onDelete() },
-                text = { Text("Alle Daten löschen", color = colorScheme.error) },
+                text = { Text(stringResource(R.string.delete_all), color = colorScheme.error) },
                 shape = MenuDefaults.itemShape(0, 1).shape,
             )
         }
@@ -288,24 +290,23 @@ private fun ListMenu(byCount: Boolean, onSort: (Boolean) -> Unit, onDelete: () -
 @Composable
 private fun DeleteDialog(visitors: Int, onExport: () -> Unit, onDelete: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text("Alle Daten löschen?") },
+    title = { Text(stringResource(R.string.delete_all_question)) },
     text = {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            val what = if (visitors == 1) "1 Eintrag wird" else "$visitors Einträge werden"
-            Text("$what endgültig gelöscht. Das lässt sich nicht rückgängig machen.")
-            FilledTonalButton(onExport, Modifier.fillMaxWidth()) { Text("Zuerst exportieren") }
+            Text(pluralStringResource(R.plurals.delete_all_warning, visitors, visitors))
+            FilledTonalButton(onExport, Modifier.fillMaxWidth()) { Text(stringResource(R.string.export_first)) }
         }
     },
-    dismissButton = { TextButton(onDismiss) { Text("Abbrechen") } },
+    dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel)) } },
     confirmButton = {
-        Button(onDelete, colors = ButtonDefaults.buttonColors(colorScheme.error, colorScheme.onError)) { Text("Löschen") }
+        Button(onDelete, colors = ButtonDefaults.buttonColors(colorScheme.error, colorScheme.onError)) { Text(stringResource(R.string.delete)) }
     },
 )
 
 @Composable
 private fun DesignDialog(current: Design, onPick: (Design) -> Unit, onDismiss: () -> Unit) = AlertDialog(
     onDismissRequest = onDismiss,
-    title = { Text("Design") },
+    title = { Text(stringResource(R.string.theme)) },
     text = {
         Column(Modifier.selectableGroup()) {
             Design.entries.forEach { d ->
@@ -315,17 +316,17 @@ private fun DesignDialog(current: Design, onPick: (Design) -> Unit, onDismiss: (
                     Alignment.CenterVertically,
                 ) {
                     RadioButton(d == current, onClick = null)
-                    Text(d.label, style = typography.bodyLarge)
+                    Text(stringResource(d.label), style = typography.bodyLarge)
                 }
             }
         }
     },
-    confirmButton = { TextButton(onDismiss) { Text("Fertig") } },
+    confirmButton = { TextButton(onDismiss) { Text(stringResource(R.string.done)) } },
 )
 
 @Composable
-private fun IconAction(@DrawableRes icon: Int, label: String, onClick: () -> Unit) =
-    IconButton(onClick) { Icon(painterResource(icon), label) }
+private fun IconAction(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) =
+    IconButton(onClick) { Icon(painterResource(icon), stringResource(label)) }
 
 private fun Context.shareCsv(db: Db) {
     val file = File(cacheDir, "export/postleitzahlen-${LocalDate.now()}.csv")

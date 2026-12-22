@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -13,7 +14,9 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
-enum class Design(val label: String) { System("Wie System"), Light("Hell"), Dark("Dunkel") }
+enum class Design(@StringRes val label: Int) {
+    System(R.string.theme_system), Light(R.string.theme_light), Dark(R.string.theme_dark)
+}
 
 @Composable
 fun Design.isDark() = when (this) {

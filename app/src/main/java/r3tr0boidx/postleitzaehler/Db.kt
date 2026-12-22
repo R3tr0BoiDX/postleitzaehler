@@ -5,7 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.time.LocalDate
 
-/** Stored in place of a ZIP code for visitors from outside Germany. */
+/** Stored in place of a ZIP code for visitors from outside Germany. The same in every language, so exports stay comparable. */
 const val ABROAD = "Ausland"
 
 class Total(val plz: String, val count: Int)

@@ -32,6 +32,9 @@ android {
         signingConfig = signingConfigs.findByName("release")
     }
 
+    // Also keeps the libraries' own texts from showing up in a language the app doesn't have.
+    androidResources { localeFilters += listOf("en", "de") }
+
     buildFeatures { compose = true }
 }
 

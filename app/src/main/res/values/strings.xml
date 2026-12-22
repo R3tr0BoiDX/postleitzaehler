@@ -1,4 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Postleitzähler</string>
+    <string name="app_name" translatable="false">Postleitzähler</string>
+    <string name="abroad">Abroad</string>
+    <string name="postal_code">Postal code</string>
+    <string name="postal_codes">Postal codes</string>
+    <string name="count">Count</string>
+    <string name="counted">%s counted</string>
+    <string name="undo">Undo</string>
+    <string name="open_list">Open list</string>
+    <string name="theme">Theme</string>
+    <string name="choose_theme_light">Choose theme, currently light</string>
+    <string name="choose_theme_dark">Choose theme, currently dark</string>
+    <string name="theme_system">Same as system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="done">Done</string>
+    <string name="no_digits">No digits entered yet</string>
+    <string name="digits_entered">Entered: %s</string>
+    <string name="delete_digit">Delete digit</string>
+    <string name="enter">Enter</string>
+    <string name="back">Back</string>
+    <string name="export">Export</string>
+    <string name="more_options">More options</string>
+    <string name="total_visitors">Total visitors</string>
+    <string name="empty_title">Nothing counted yet</string>
+    <string name="empty_text">Postal codes you enter will appear here.</string>
+    <string name="sort_by">Sort by</string>
+    <string name="delete_all">Delete all data</string>
+    <string name="delete_all_question">Delete all data?</string>
+    <string name="export_first">Export first</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <plurals name="delete_all_warning">
+        <item quantity="one">%d entry will be permanently deleted. This can\'t be undone.</item>
+        <item quantity="other">%d entries will be permanently deleted. This can\'t be undone.</item>
+    </plurals>
 </resources>
