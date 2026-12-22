@@ -4,10 +4,14 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -44,7 +48,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val dark = isSystemInDarkTheme()
             LaunchedEffect(dark) { matchSystemBars(dark) }
-            AppTheme(dark) { InputScreen(db, dark) }
+            AppTheme(dark) { App(db, dark) }
         }
     }
 
@@ -54,9 +58,22 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@Composable
+private fun App(db: Db, dark: Boolean) {
+    var showList by rememberSaveable { mutableStateOf(false) }
+    var byCount by rememberSaveable { mutableStateOf(false) }
+
+    if (showList) {
+        BackHandler { showList = false }
+        ListScreen(db, byCount, onSort = { byCount = it }, onBack = { showList = false })
+    } else {
+        InputScreen(db, dark, onList = { showList = true })
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun InputScreen(db: Db, dark: Boolean) {
+private fun InputScreen(db: Db, dark: Boolean, onList: () -> Unit) {
     var digits by rememberSaveable { mutableStateOf("") }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -74,7 +91,14 @@ private fun InputScreen(db: Db, dark: Boolean) {
         }
     }
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Postleitzähler") }) }) { padding ->
+    Scaffold(topBar = {
+        TopAppBar(
+            title = { Text("Postleitzähler") },
+            actions = {
+                IconAction(R.drawable.list, "Liste öffnen", onList)
+            },
+        )
+    }) { padding ->
         Column(
             Modifier.padding(padding).padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -146,3 +170,82 @@ private fun RowScope.Key(
 
 @Composable
 private fun keyShapes() = ButtonDefaults.shapes(RoundedCornerShape(28.dp), pressedShape = RoundedCornerShape(14.dp))
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ListScreen(db: Db, byCount: Boolean, onSort: (Boolean) -> Unit, onBack: () -> Unit) {
+    val totals = remember(byCount) { db.totals(byCount) }
+    val visitors = totals.sumOf { it.count }
+
+    Scaffold(topBar = {
+        TopAppBar(
+            title = { Text("Postleitzahlen") },
+            navigationIcon = { IconAction(R.drawable.arrow_back, "Zurück", onBack) },
+            actions = {
+                if (totals.isNotEmpty()) {
+                    ListMenu(byCount, onSort)
+                }
+            },
+        )
+    }) { padding ->
+        if (totals.isEmpty()) {
+            Column(Modifier.padding(padding).padding(32.dp).fillMaxSize(), Arrangement.Center, Alignment.CenterHorizontally) {
+                Text("Noch nichts gezählt", style = typography.headlineSmall)
+                Text("Eingegebene Postleitzahlen erscheinen hier.", color = colorScheme.onSurfaceVariant)
+            }
+            return@Scaffold
+        }
+        LazyColumn(
+            Modifier.padding(top = padding.calculateTopPadding()).padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 16.dp),
+            verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+        ) {
+            item {
+                Surface(color = colorScheme.primaryContainer, shape = shapes.extraLarge) {
+                    Row(Modifier.fillMaxWidth().padding(24.dp, 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                        Text("Besucher gesamt", style = typography.titleMedium)
+                        Text("$visitors", style = typography.displaySmall)
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(16.dp, 12.dp, 16.dp, 4.dp), Arrangement.SpaceBetween) {
+                    Text("PLZ", style = typography.labelLarge, color = colorScheme.onSurfaceVariant)
+                    Text("Anzahl", style = typography.labelLarge, color = colorScheme.onSurfaceVariant)
+                }
+            }
+            itemsIndexed(totals, key = { _, it -> it.plz }) { i, total ->
+                val abroad = total.plz == ABROAD
+                val container = if (abroad) colorScheme.tertiaryContainer else colorScheme.surfaceContainerHigh
+                val text = if (abroad) colorScheme.onTertiaryContainer else colorScheme.onSurface
+                SegmentedListItem(
+                    shapes = ListItemDefaults.segmentedShapes(i, totals.size),
+                    colors = ListItemDefaults.segmentedColors(container, contentColor = text, trailingContentColor = text),
+                    trailingContent = { Text("${total.count}", style = typography.titleLarge) },
+                ) { Text(total.plz, style = typography.titleLarge) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ListMenu(byCount: Boolean, onSort: (Boolean) -> Unit) = Box {
+    var open by remember { mutableStateOf(false) }
+    IconAction(R.drawable.more_vert, "Weitere Optionen") { open = true }
+    DropdownMenuPopup(open, onDismissRequest = { open = false }) {
+        DropdownMenuGroup(MenuDefaults.groupShape(0, 1)) {
+            MenuDefaults.DropdownMenuGroupLabel { Text("Sortieren nach") }
+            listOf("PLZ", "Anzahl").forEachIndexed { i, label ->
+                SelectableDropdownMenuItem(
+                    selected = byCount == (i == 1),
+                    onClick = { onSort(i == 1); open = false },
+                    text = { Text(label) },
+                    shapes = MenuDefaults.itemShape(i, 2),
+                    selectedLeadingIcon = { Icon(painterResource(R.drawable.check), null) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun IconAction(@DrawableRes icon: Int, label: String, onClick: () -> Unit) =
+    IconButton(onClick) { Icon(painterResource(icon), label) }
