@@ -1,6 +1,8 @@
 package r3tr0boidx.postleitzaehler
 
+import android.content.ClipData
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -19,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -26,6 +29,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
+import java.io.File
+import java.time.LocalDate
 import java.util.Locale
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -176,6 +182,7 @@ private fun keyShapes() = ButtonDefaults.shapes(RoundedCornerShape(28.dp), press
 private fun ListScreen(db: Db, byCount: Boolean, onSort: (Boolean) -> Unit, onBack: () -> Unit) {
     val totals = remember(byCount) { db.totals(byCount) }
     val visitors = totals.sumOf { it.count }
+    val context = LocalContext.current
 
     Scaffold(topBar = {
         TopAppBar(
@@ -183,6 +190,7 @@ private fun ListScreen(db: Db, byCount: Boolean, onSort: (Boolean) -> Unit, onBa
             navigationIcon = { IconAction(R.drawable.arrow_back, "Zurück", onBack) },
             actions = {
                 if (totals.isNotEmpty()) {
+                    IconAction(R.drawable.share, "Exportieren") { context.shareCsv(db) }
                     ListMenu(byCount, onSort)
                 }
             },
@@ -249,3 +257,14 @@ private fun ListMenu(byCount: Boolean, onSort: (Boolean) -> Unit) = Box {
 @Composable
 private fun IconAction(@DrawableRes icon: Int, label: String, onClick: () -> Unit) =
     IconButton(onClick) { Icon(painterResource(icon), label) }
+
+private fun Context.shareCsv(db: Db) {
+    val file = File(cacheDir, "export/postleitzahlen-${LocalDate.now()}.csv")
+    file.parentFile!!.mkdirs()
+    file.writeText(db.csv())
+    val uri = FileProvider.getUriForFile(this, "$packageName.export", file)
+    val send = Intent(Intent.ACTION_SEND).setType("text/csv").putExtra(Intent.EXTRA_STREAM, uri)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    send.clipData = ClipData.newRawUri(null, uri)
+    startActivity(Intent.createChooser(send, null))
+}
