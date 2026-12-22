@@ -16,6 +16,22 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // The key lives outside the repo, see README.md. Without it, release builds come out unsigned.
+    val storePassword = providers.gradleProperty("postleitzaehlerStorePassword").orNull
+    if (storePassword != null) signingConfigs.create("release") {
+        storeFile = file(System.getProperty("user.home") + "/.android/postleitzaehler.jks")
+        this.storePassword = storePassword
+        keyAlias = "release"
+        keyPassword = storePassword
+    }
+
+    buildTypes.named("release") {
+        isMinifyEnabled = true
+        isShrinkResources = true
+        proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        signingConfig = signingConfigs.findByName("release")
+    }
+
     buildFeatures { compose = true }
 }
 
