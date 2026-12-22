@@ -10,10 +10,11 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,6 +25,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -51,10 +53,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         db = Db(applicationContext)
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
         setContent {
-            val dark = isSystemInDarkTheme()
+            var design by remember { mutableStateOf(Design.valueOf(prefs.getString("design", null) ?: Design.System.name)) }
+            val dark = design.isDark()
             LaunchedEffect(dark) { matchSystemBars(dark) }
-            AppTheme(dark) { App(db, dark) }
+            AppTheme(dark) {
+                App(db, dark, design) {
+                    design = it
+                    prefs.edit().putString("design", it.name).apply()
+                    applyToSplash(it)
+                }
+            }
         }
     }
 
@@ -65,21 +75,23 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun App(db: Db, dark: Boolean) {
+private fun App(db: Db, dark: Boolean, design: Design, onDesign: (Design) -> Unit) {
     var showList by rememberSaveable { mutableStateOf(false) }
     var byCount by rememberSaveable { mutableStateOf(false) }
+    var pickDesign by rememberSaveable { mutableStateOf(false) }
 
     if (showList) {
         BackHandler { showList = false }
         ListScreen(db, byCount, onSort = { byCount = it }, onBack = { showList = false })
     } else {
-        InputScreen(db, dark, onList = { showList = true })
+        InputScreen(db, dark, onDesign = { pickDesign = true }, onList = { showList = true })
     }
+    if (pickDesign) DesignDialog(design, onDesign, onDismiss = { pickDesign = false })
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun InputScreen(db: Db, dark: Boolean, onList: () -> Unit) {
+private fun InputScreen(db: Db, dark: Boolean, onDesign: () -> Unit, onList: () -> Unit) {
     var digits by rememberSaveable { mutableStateOf("") }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -101,6 +113,8 @@ private fun InputScreen(db: Db, dark: Boolean, onList: () -> Unit) {
         TopAppBar(
             title = { Text("Postleitzähler") },
             actions = {
+                if (dark) IconAction(R.drawable.dark_mode, "Design wählen, aktuell dunkel", onDesign)
+                else IconAction(R.drawable.light_mode, "Design wählen, aktuell hell", onDesign)
                 IconAction(R.drawable.list, "Liste öffnen", onList)
             },
         )
@@ -286,6 +300,27 @@ private fun DeleteDialog(visitors: Int, onExport: () -> Unit, onDelete: () -> Un
     confirmButton = {
         Button(onDelete, colors = ButtonDefaults.buttonColors(colorScheme.error, colorScheme.onError)) { Text("Löschen") }
     },
+)
+
+@Composable
+private fun DesignDialog(current: Design, onPick: (Design) -> Unit, onDismiss: () -> Unit) = AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text("Design") },
+    text = {
+        Column(Modifier.selectableGroup()) {
+            Design.entries.forEach { d ->
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp).selectable(d == current, role = Role.RadioButton) { onPick(d) },
+                    Arrangement.spacedBy(16.dp),
+                    Alignment.CenterVertically,
+                ) {
+                    RadioButton(d == current, onClick = null)
+                    Text(d.label, style = typography.bodyLarge)
+                }
+            }
+        }
+    },
+    confirmButton = { TextButton(onDismiss) { Text("Fertig") } },
 )
 
 @Composable

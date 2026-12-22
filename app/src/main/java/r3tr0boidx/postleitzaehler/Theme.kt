@@ -1,14 +1,38 @@
 package r3tr0boidx.postleitzaehler
 
+import android.app.UiModeManager
+import android.content.Context
 import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+
+enum class Design(val label: String) { System("Wie System"), Light("Hell"), Dark("Dunkel") }
+
+@Composable
+fun Design.isDark() = when (this) {
+    Design.System -> isSystemInDarkTheme()
+    Design.Light -> false
+    Design.Dark -> true
+}
+
+/** From Android 12 on, the start-up screen can follow the choice too. */
+fun Context.applyToSplash(design: Design) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    getSystemService(UiModeManager::class.java).setApplicationNightMode(
+        when (design) {
+            Design.System -> UiModeManager.MODE_NIGHT_AUTO
+            Design.Light -> UiModeManager.MODE_NIGHT_NO
+            Design.Dark -> UiModeManager.MODE_NIGHT_YES
+        }
+    )
+}
 
 /** Dark status bar icons on a light app and the other way round. */
 fun ComponentActivity.matchSystemBars(dark: Boolean) {
